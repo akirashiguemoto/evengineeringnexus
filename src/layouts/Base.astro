@@ -3,11 +3,16 @@ import '@fontsource-variable/source-serif-4';
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '../styles/global.css';
+import { env } from 'cloudflare:workers';
+import { countTopics } from '../lib/db.js';
 import { SITE, TOPICS } from '../lib/site.js';
 
 const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} | EV technology, explained`;
 const path = Astro.url.pathname;
+const current = Astro.url.searchParams.get('topic');
+const counts = await countTopics(env.DB);
+const topics = TOPICS.filter((topic) => counts.has(topic.slug));
 ---
 <!doctype html>
 <html lang="en">
@@ -37,7 +42,9 @@ const path = Astro.url.pathname;
         </nav>
       </div>
       <nav class="topics" aria-label="Topics">
-        {TOPICS.map((topic) => <a href={`/archive?topic=${topic.slug}`}>{topic.name}</a>)}
+        {topics.map((topic) => (
+          <a href={`/archive?topic=${topic.slug}`} aria-current={current === topic.slug ? 'page' : undefined}>{topic.name}</a>
+        ))}
       </nav>
     </header>
     <main id="main"><slot /></main>
@@ -59,7 +66,8 @@ const path = Astro.url.pathname;
   nav a:hover, nav a[aria-current] { color: var(--blue); }
   .site { display: flex; align-items: center; gap: 22px; }
   .site .button, .site .button:hover { color: #fff; }
-  .topics { display: flex; gap: 26px; overflow-x: auto; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 10px 0; font-size: 0.85rem; justify-content: space-between; }
+  .topics { display: flex; gap: 26px; overflow-x: auto; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 10px 0; font-size: 0.85rem; }
+  .topics:empty { padding: 0; border-bottom: 0; }
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 2px solid var(--ink); margin-top: 64px; padding-block: 24px 36px; font-size: 0.85rem; color: var(--muted); }
   .links { display: flex; gap: 20px; }
   @media (max-width: 560px) {

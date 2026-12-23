@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import IssueRow from '../components/IssueRow.astro';
-import { listIssues, formatDate } from '../lib/issues.js';
+import { env } from 'cloudflare:workers';
+import { listIssues } from '../lib/db.js';
+import { formatDate } from '../lib/dates.js';
 import { SITE } from '../lib/site.js';
 
-const [lead, second, third, ...rest] = await listIssues();
+const [lead, second, third, ...rest] = await listIssues(env.DB);
 const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
 ---
 <Base>
@@ -43,6 +45,10 @@ const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
         </section>
       </aside>
     </div>
+  )}
+
+  {!lead && (
+    <p class="wrap">No issues here yet. <a href={SITE.substack}>Read EV Engineering Nexus on Substack</a>.</p>
   )}
 
   <div class="wrap pair">

@@ -1,14 +1,35 @@
 ---
+import { env } from 'cloudflare:workers';
 import Base from '../layouts/Base.astro';
 import IssueRow from '../components/IssueRow.astro';
-import { listIssues } from '../lib/issues.js';
+import { listIssues } from '../lib/db.js';
+import { TOPICS } from '../lib/site.js';
 
-const issues = await listIssues();
+const slug = Astro.url.searchParams.get('topic');
+const topic = TOPICS.find((entry) => entry.slug === slug);
+if (slug && !topic) return Astro.redirect('/archive');
+
+const issues = await listIssues(env.DB, { topic: topic?.slug });
+const years = Object.entries(Object.groupBy(issues, (issue) => issue.date.slice(0, 4))).reverse();
 ---
-<Base title="Archive" description="Every EV Engineering Nexus issue.">
-  <div class="wrap" style="padding-top:36px">
-    <h1>Archive</h1>
-    <p>All {issues.length} issues, newest first. Topic filters and search are coming next.</p>
-    {issues.map((issue) => <IssueRow issue={issue} />)}
+<Base
+  title={topic ? `${topic.name} issues` : 'Archive'}
+  description={topic ? `EV Engineering Nexus issues on ${topic.name.toLowerCase()}: ${topic.blurb.toLowerCase()}.` : 'Every EV Engineering Nexus issue.'}
+>
+  <div class="wrap archive">
+    <h1>{topic ? topic.name : 'Archive'}</h1>
+    {topic && <p>{topic.blurb}. <a href="/archive">Show all issues</a></p>}
+    <p>{issues.length} {issues.length === 1 ? 'issue' : 'issues'}, newest first.</p>
+    {years.map(([year, list]) => (
+      <section>
+        <h2 class="section-title">{year}</h2>
+        {list.map((issue) => <IssueRow issue={issue} />)}
+      </section>
+    ))}
   </div>
 </Base>
+
+<style>
+  .archive { padding-top: 36px; }
+  section { margin-top: 32px; }
+</style>

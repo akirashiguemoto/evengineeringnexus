@@ -41,6 +41,19 @@ function storiesOf(html = '') {
     .map((heading) => heading.replace(/^\d+\.\s+/, ''));
 }
 
+// Recurring section names say nothing about what an issue covers.
+const GENERIC_HEADING = /^(top story|battery \/ charging watch|battery and industry watch|powertrain technology watch|signal vs noise|what to watch next|watch next week|one number to watch|source worth saving|video watch|what else mattered|big picture)$/i;
+
+/** Headings and body text, used only to pick topics. Source links and videos are left out. */
+function textForTopics(html = '') {
+  const content = String(html).split(/<h[1-4][^>]*>\s*(?:Source Worth Saving|Video Watch)/)[0];
+  const headings = [...content.matchAll(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/g)]
+    .map(([, heading]) => plain(heading))
+    .filter((heading) => !GENERIC_HEADING.test(heading));
+  const body = plain(content.replace(/<h[1-4][^>]*>[\s\S]*?<\/h[1-4]>/g, ' ').replace(/<p><em>Source:[\s\S]*?<\/p>/g, ' '));
+  return { headings, body };
+}
+
 /** The figure, first two sentences and source from the "One Number to Watch" section. */
 function numberOf(html = '') {
   const section = String(html).split(/One Number to Watch\s*<\/h[1-4]>/)[1]?.split(/<h[1-4]/)[0];
@@ -82,6 +95,7 @@ export function parseFeed(xml) {
         date: date.toISOString(),
         stories: storiesOf(item['content:encoded']),
         number: numberOf(item['content:encoded']),
+        ...textForTopics(item['content:encoded']),
       };
     })
     .filter(Boolean)
