@@ -6,7 +6,7 @@ export const SITE = {
   subscribeUrl: 'https://evengineeringnexus.substack.com/subscribe',
   youtube: 'https://www.youtube.com/@EVEngineeringNexus',
   // Needed to import videos. Starts with "UC".
-  youtubeChannelId: '',
+  youtubeChannelId: 'UCm3NP4wqePclBM1HQocWEkA',
   contact: 'evnexus@zohomailcloud.ca',
 };
 
