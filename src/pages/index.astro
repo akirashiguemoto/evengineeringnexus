@@ -2,11 +2,13 @@
 import Base from '../layouts/Base.astro';
 import IssueRow from '../components/IssueRow.astro';
 import { env } from 'cloudflare:workers';
-import { listIssues } from '../lib/db.js';
+import VideoGrid from '../components/VideoGrid.astro';
+import { listIssues, listVideos } from '../lib/db.js';
 import { formatDate } from '../lib/dates.js';
 import { SITE } from '../lib/site.js';
 
 const [lead, second, third, ...rest] = await listIssues(env.DB);
+const videos = await listVideos(env.DB, 3);
 const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
 ---
 <Base>
@@ -15,7 +17,7 @@ const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
     <div class="wrap front">
       <article class="lead">
         <p class="kicker">Latest issue · <time datetime={lead.date}>{formatDate(lead.date)}</time></p>
-        <h2><a href={lead.url} target="_blank" rel="noopener">{lead.title}</a></h2>
+        <h2><a href={`/issues/${lead.slug}`}>{lead.title}</a></h2>
         <p class="standfirst">{lead.summary}</p>
         {lead.stories.length > 0 && (
           <Fragment>
@@ -34,7 +36,7 @@ const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
             <p>{numbered.number.text}</p>
             <p class="small">
               Source: <a href={numbered.number.source.url} target="_blank" rel="noopener">{numbered.number.source.name}</a>.
-              From <a href={numbered.url} target="_blank" rel="noopener">the {formatDate(numbered.date)} issue</a>.
+              From <a href={`/issues/${numbered.slug}`}>the {formatDate(numbered.date)} issue</a>.
             </p>
           </section>
         )}
@@ -55,7 +57,7 @@ const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
     {[second, third].filter(Boolean).map((issue) => (
       <article>
         <p class="kicker"><time datetime={issue.date}>{formatDate(issue.date)}</time></p>
-        <h2><a href={issue.url} target="_blank" rel="noopener">{issue.title}</a></h2>
+        <h2><a href={`/issues/${issue.slug}`}>{issue.title}</a></h2>
         <p>{issue.summary}</p>
       </article>
     ))}
@@ -66,6 +68,14 @@ const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
     {rest.slice(0, 6).map((issue) => <IssueRow issue={issue} />)}
     <p><a href="/archive">See the full archive</a></p>
   </section>
+
+  {videos.length > 0 && (
+    <section class="wrap earlier" aria-labelledby="videos">
+      <h2 id="videos" class="section-title">From the YouTube channel</h2>
+      <VideoGrid videos={videos} />
+      <p><a href="/videos">All videos</a></p>
+    </section>
+  )}
 </Base>
 
 <style>

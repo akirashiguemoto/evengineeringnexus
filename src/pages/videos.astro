@@ -1,0 +1,16 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+import VideoGrid from '../components/VideoGrid.astro';
+import { listVideos } from '../lib/db.js';
+import { SITE } from '../lib/site.js';
+
+const videos = await listVideos(env.DB);
+---
+<Base title="Videos" description="EV Engineering Nexus videos on YouTube.">
+  <div class="wrap" style="padding-top:36px">
+    <h1>Videos</h1>
+    <p><a href={SITE.youtube} target="_blank" rel="noopener">Visit the YouTube channel</a></p>
+    <VideoGrid videos={videos} />
+  </div>
+</Base>

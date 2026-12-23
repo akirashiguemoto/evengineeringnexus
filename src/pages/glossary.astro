@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { GLOSSARY } from '../lib/glossary.js';
+---
+<Base title="EV glossary" description="Electric vehicle engineering terms in plain language.">
+  <div class="wrap page">
+    <h1>EV glossary</h1>
+    <dl>
+      {GLOSSARY.map(([term, meaning]) => (
+        <Fragment>
+          <dt>{term}</dt>
+          <dd>{meaning} <a href={`/search?q=${encodeURIComponent(term)}`} aria-label={`Search issues for ${term}`}>Find in issues</a></dd>
+        </Fragment>
+      ))}
+    </dl>
+  </div>
+</Base>
+
+<style>
+  dt { font: 700 1.2rem var(--serif); border-top: 1px solid var(--rule); padding-top: 14px; }
+  dd { margin: 4px 0 16px; }
+  dd a { font-size: 0.82rem; white-space: nowrap; }
+</style>

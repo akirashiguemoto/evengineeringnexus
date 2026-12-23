@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { listIssues, countTopics } from '../src/lib/db.js';
-import { importXml, importFeed } from '../src/lib/import.js';
+import { listIssues, countTopics, searchIssues, relatedIssues, getIssue, listVideos } from '../src/lib/db.js';
+import { importXml, importFeed, importVideoXml } from '../src/lib/import.js';
 import { topicsFor } from '../src/lib/topics.js';
 
 // The small part of the Cloudflare D1 interface the site uses, backed by real SQLite.
@@ -53,4 +53,25 @@ test('motors, power electronics and gearboxes are separate topics', () => {
   assert.deepEqual(topicsFor({ title: 'Stator windings' }), ['motors']);
   assert.deepEqual(topicsFor({ title: 'SiC inverter' }), ['power-electronics']);
   assert.deepEqual(topicsFor({ title: 'Two-speed gearbox' }), ['gearboxes']);
+});
+
+test('searches issue text, ignores search syntax and finds related issues', async () => {
+  const db = testDb();
+  await importXml(db, feed('a', 'Battery cells'));
+  await importXml(db, feed('b', 'Battery recycling plant', '11'));
+  assert.deepEqual((await searchIssues(db, 'recycl')).map((i) => i.slug), ['b']);
+  assert.deepEqual(await searchIssues(db, '"*) OR ('), []);
+  assert.deepEqual(await searchIssues(db, '   '), []);
+  assert.deepEqual((await relatedIssues(db, 'a')).map((i) => i.slug), ['b']);
+  assert.equal(await getIssue(db, 'missing'), null);
+});
+
+test('imports videos once each and rejects bad entries', async () => {
+  const db = testDb();
+  const entry = (id) =>
+    `<entry><yt:videoId>${id}</yt:videoId><title>Gears &amp; motors</title><published>2026-05-04T10:00:00+00:00</published></entry>`;
+  const xml = `<feed>${entry('abcdefghijk')}${entry('"><script>')}</feed>`;
+  await importVideoXml(db, xml);
+  await importVideoXml(db, xml);
+  assert.deepEqual((await listVideos(db)).map((v) => [v.id, v.title]), [['abcdefghijk', 'Gears & motors']]);
 });

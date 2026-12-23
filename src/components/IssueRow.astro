@@ -1,14 +1,16 @@
 ---
 import { formatDate } from '../lib/dates.js';
 import { TOPICS } from '../lib/site.js';
-const { issue } = Astro.props;
+const { issue, excerpt } = Astro.props;
+// Marked matches arrive between \u0001 and \u0002; every part is rendered as plain text.
+const parts = excerpt?.split(/[\u0001\u0002]/);
 const topics = TOPICS.filter((topic) => issue.topics.includes(topic.slug));
 ---
 <article>
   <time datetime={issue.date}>{formatDate(issue.date)}</time>
   <div>
-    <h3><a href={issue.url} target="_blank" rel="noopener">{issue.title}</a></h3>
-    <p>{issue.summary}</p>
+    <h3><a href={`/issues/${issue.slug}`}>{issue.title}</a></h3>
+    <p>{parts ? parts.map((part, i) => (i % 2 ? <mark>{part}</mark> : part)) : issue.summary}</p>
     {topics.length > 0 && (
       <ul>{topics.map((topic) => <li><a href={`/archive?topic=${topic.slug}`}>{topic.name}</a></li>)}</ul>
     )}

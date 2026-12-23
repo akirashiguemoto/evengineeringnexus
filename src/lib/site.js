@@ -5,6 +5,8 @@ export const SITE = {
   substack: 'https://evengineeringnexus.substack.com',
   subscribeUrl: 'https://evengineeringnexus.substack.com/subscribe',
   youtube: 'https://www.youtube.com/@EVEngineeringNexus',
+  // Needed to import videos. Starts with "UC".
+  youtubeChannelId: '',
   contact: 'evnexus@zohomailcloud.ca',
 };
 

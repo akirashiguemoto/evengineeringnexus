@@ -10,6 +10,7 @@ import { SITE, TOPICS } from '../lib/site.js';
 const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} | EV technology, explained`;
 const path = Astro.url.pathname;
+const canonical = new URL(path + (Astro.url.searchParams.has('topic') ? Astro.url.search : ''), Astro.site);
 const current = Astro.url.searchParams.get('topic');
 const counts = await countTopics(env.DB);
 const topics = TOPICS.filter((topic) => counts.has(topic.slug));
@@ -24,6 +25,9 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE.name} />
+    <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   </head>
   <body>
@@ -35,9 +39,16 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
           <span>EV Engineering Nexus</span>
         </a>
         <nav class="site" aria-label="Main">
-          <a href="/archive" aria-current={path === '/archive' ? 'page' : undefined}>Archive</a>
-          <a href="/about" aria-current={path === '/about' ? 'page' : undefined}>About</a>
-          <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
+          {[
+            ['/start-here', 'Start here'],
+            ['/archive', 'Archive'],
+            ['/videos', 'Videos'],
+            ['/glossary', 'Glossary'],
+            ['/about', 'About'],
+            ['/search', 'Search'],
+          ].map(([href, label]) => (
+            <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>
+          ))}
           <a class="button" href="/subscribe">Subscribe</a>
         </nav>
       </div>
@@ -64,7 +75,7 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
   .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font: 700 clamp(1.45rem, 4vw, 2.3rem)/1 var(--serif); letter-spacing: -0.01em; }
   nav a { color: var(--ink); text-decoration: none; white-space: nowrap; }
   nav a:hover, nav a[aria-current] { color: var(--blue); }
-  .site { display: flex; align-items: center; gap: 22px; }
+  .site { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
   .site .button, .site .button:hover { color: #fff; }
   .topics { display: flex; gap: 26px; overflow-x: auto; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 10px 0; font-size: 0.85rem; }
   .topics:empty { padding: 0; border-bottom: 0; }
@@ -73,6 +84,6 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
   @media (max-width: 560px) {
     .masthead { padding: 14px 0; }
     .brand img { width: 36px; height: 36px; }
-    .site { width: 100%; justify-content: space-between; gap: 12px; }
+    .site { width: 100%; gap: 10px 18px; }
   }
 </style>

@@ -18,6 +18,14 @@ const SCHEMA = [
     PRIMARY KEY (slug, topic)
   )`,
   `CREATE INDEX IF NOT EXISTS issues_by_date ON issues (published_at DESC)`,
+  `CREATE VIRTUAL TABLE IF NOT EXISTS issue_search USING fts5 (
+    slug UNINDEXED, title, summary, body, tokenize = 'porter unicode61'
+  )`,
+  `CREATE TABLE IF NOT EXISTS videos (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    published_at TEXT NOT NULL
+  )`,
 ];
 
 export async function ensureSchema(db) {
@@ -54,6 +62,10 @@ export async function saveIssues(db, issues) {
          AND NOT EXISTS (SELECT 1 FROM issues WHERE slug = ?1 AND topics_locked = 1)`,
       )
       .bind(issue.slug),
+    db.prepare('DELETE FROM issue_search WHERE slug = ?1').bind(issue.slug),
+    db
+      .prepare('INSERT INTO issue_search (slug, title, summary, body) VALUES (?1, ?2, ?3, ?4)')
+      .bind(issue.slug, issue.title, issue.summary, [...(issue.headings ?? []), issue.body ?? ''].join(' ')),
     ...issue.topics.map((topic) =>
       db
         .prepare(
@@ -84,7 +96,11 @@ export async function listIssues(db, { topic } = {}) {
     ORDER BY published_at DESC`;
   const statement = db.prepare(query);
   const found = await rows(topic ? statement.bind(topic) : statement);
-  return found.map((row) => ({
+  return found.map(toIssue);
+}
+
+function toIssue(row) {
+  return {
     slug: row.slug,
     title: row.title,
     summary: row.summary,
@@ -94,11 +110,76 @@ export async function listIssues(db, { topic } = {}) {
     stories: JSON.parse(row.stories),
     number: row.number ? JSON.parse(row.number) : null,
     topics: row.topics ? row.topics.split(',') : [],
-  }));
+  };
 }
 
 /** Map of topic slug to number of issues. */
 export async function countTopics(db) {
   const found = await rows(db.prepare('SELECT topic, COUNT(*) AS total FROM issue_topics GROUP BY topic'));
   return new Map(found.map((row) => [row.topic, row.total]));
+}
+
+const WITH_TOPICS = `i.*, (SELECT group_concat(topic) FROM issue_topics t WHERE t.slug = i.slug) AS topics`;
+
+export async function getIssue(db, slug) {
+  const found = await rows(db.prepare(`SELECT ${WITH_TOPICS} FROM issues i WHERE i.slug = ?1`).bind(slug));
+  return found.length ? toIssue(found[0]) : null;
+}
+
+/** Issues sharing the most topics with this one, newest first among equals. */
+export async function relatedIssues(db, slug, limit = 3) {
+  const found = await rows(
+    db
+      .prepare(
+        `SELECT ${WITH_TOPICS}, COUNT(*) AS shared FROM issues i
+         JOIN issue_topics other ON other.slug = i.slug
+         JOIN issue_topics mine ON mine.topic = other.topic AND mine.slug = ?1
+         WHERE i.slug != ?1
+         GROUP BY i.slug ORDER BY shared DESC, i.published_at DESC LIMIT ?2`,
+      )
+      .bind(slug, limit),
+  );
+  return found.map(toIssue);
+}
+
+/** Turns what a visitor typed into a safe full-text query: every word must match, as a prefix. */
+export function searchQuery(input = '') {
+  const words = String(input).slice(0, 100).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words.slice(0, 8).map((word) => `"${word}"*`).join(' ');
+}
+
+/** Best matches first; title matches count most. Matches in `excerpt` are wrapped in \u0001 … \u0002. */
+export async function searchIssues(db, input) {
+  const query = searchQuery(input);
+  if (!query) return [];
+  const found = await rows(
+    db
+      .prepare(
+        `SELECT ${WITH_TOPICS}, snippet(issue_search, -1, char(1), char(2), '…', 24) AS excerpt
+         FROM issue_search JOIN issues i ON i.slug = issue_search.slug
+         WHERE issue_search MATCH ?1
+         ORDER BY bm25(issue_search, 0, 10, 5, 1) LIMIT 30`,
+      )
+      .bind(query),
+  );
+  return found.map((row) => ({ ...toIssue(row), excerpt: row.excerpt }));
+}
+
+export async function saveVideos(db, videos) {
+  await ensureSchema(db);
+  await db.batch(
+    videos.map((video) =>
+      db
+        .prepare(
+          `INSERT INTO videos (id, title, published_at) VALUES (?1, ?2, ?3)
+           ON CONFLICT (id) DO UPDATE SET title = ?2, published_at = ?3`,
+        )
+        .bind(video.id, video.title, video.date),
+    ),
+  );
+}
+
+export async function listVideos(db, limit = 60) {
+  const found = await rows(db.prepare('SELECT * FROM videos ORDER BY published_at DESC LIMIT ?1').bind(limit));
+  return found.map((row) => ({ id: row.id, title: row.title, date: row.published_at }));
 }

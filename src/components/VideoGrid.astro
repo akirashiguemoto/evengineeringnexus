@@ -1,0 +1,24 @@
+---
+import { formatDate } from '../lib/dates.js';
+const { videos } = Astro.props;
+---
+<ul>
+  {videos.map((video) => (
+    <li>
+      <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener">
+        <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width="320" height="180" loading="lazy" />
+        <h3>{video.title}</h3>
+      </a>
+      <time datetime={video.date}>{formatDate(video.date)}</time>
+    </li>
+  ))}
+</ul>
+
+<style>
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; list-style: none; padding: 0; }
+  img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--tint); }
+  a { color: var(--ink); text-decoration: none; }
+  a:hover h3 { color: var(--blue); }
+  h3 { font-size: 1.1rem; margin: 8px 0 4px; }
+  time { font-size: 0.82rem; color: var(--muted); }
+</style>

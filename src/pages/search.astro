@@ -1,0 +1,35 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+import IssueRow from '../components/IssueRow.astro';
+import { searchIssues } from '../lib/db.js';
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
+const results = q ? await searchIssues(env.DB, q) : [];
+---
+<Base title="Search" description="Search every EV Engineering Nexus issue.">
+  <div class="wrap search">
+    <h1>Search</h1>
+    <form role="search" method="get" action="/search">
+      <label for="q">Search the text of every issue</label>
+      <div>
+        <input id="q" name="q" type="search" value={q} maxlength="100" required />
+        <button class="button" type="submit">Search</button>
+      </div>
+    </form>
+    {q && (
+      <p role="status">
+        {results.length === 0 ? `Nothing found for “${q}”.` : `${results.length} ${results.length === 1 ? 'issue matches' : 'issues match'} “${q}”.`}
+      </p>
+    )}
+    {results.map((issue) => <IssueRow issue={issue} excerpt={issue.excerpt} />)}
+  </div>
+</Base>
+
+<style>
+  .search { padding-top: 36px; }
+  form { margin: 18px 0; max-width: 620px; }
+  label { display: block; font-size: 0.85rem; margin-bottom: 6px; }
+  form div { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 9px 12px; border: 1px solid var(--ink); background: #fff; }
+</style>

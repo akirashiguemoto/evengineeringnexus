@@ -101,3 +101,17 @@ export function parseFeed(xml) {
     .filter(Boolean)
     .sort((a, b) => b.date.localeCompare(a.date));
 }
+
+/** Turns a YouTube channel feed into video records. */
+export function parseVideoFeed(xml) {
+  const parser = new XMLParser({ ignoreAttributes: false, processEntities: true, parseTagValue: false });
+  return [parser.parse(xml)?.feed?.entry ?? []]
+    .flat()
+    .map((entry) => {
+      const id = entry['yt:videoId'];
+      const date = new Date(entry.published);
+      if (!/^[\w-]{11}$/.test(id) || Number.isNaN(date.valueOf())) return null;
+      return { id, title: decodeEntities(entry.title), date: date.toISOString() };
+    })
+    .filter(Boolean);
+}

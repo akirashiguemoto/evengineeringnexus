@@ -22,6 +22,7 @@ Needs Node 22.23.4 or newer.
 npm install
 npm run dev                              # http://localhost:4321
 curl http://localhost:4321/dev-import    # in a second terminal: fill the local database
+curl 'http://localhost:4321/dev-import?type=videos'   # videos
 npm test
 ```
 
@@ -34,6 +35,9 @@ then open `/cdn-cgi/local/scheduled`.
 |---|---|
 | Links, contact address, topic names | `src/lib/site.js` |
 | Topic keywords | `src/lib/topics.js` |
+| Start Here list | `src/lib/start-here.js` |
+| Glossary terms | `src/lib/glossary.js` |
+| YouTube channel ID (for video import) | `youtubeChannelId` in `src/lib/site.js` |
 | How posts are read from the feed | `src/lib/feed.js` |
 | Import schedule | `cloudflare.config.ts` |
 | Colors and fonts | `src/styles/global.css` |

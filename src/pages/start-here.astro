@@ -1,0 +1,17 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+import IssueRow from '../components/IssueRow.astro';
+import { listIssues } from '../lib/db.js';
+import { START_HERE } from '../lib/start-here.js';
+
+const all = await listIssues(env.DB);
+const issues = START_HERE.map((slug) => all.find((issue) => issue.slug === slug)).filter(Boolean);
+---
+<Base title="Start here" description="New to EV Engineering Nexus? Begin with these issues.">
+  <div class="wrap" style="padding-top:36px">
+    <h1>Start here</h1>
+    <p>A few issues to read first. Then <a href="/subscribe">subscribe</a> to get the next one.</p>
+    {issues.map((issue) => <IssueRow issue={issue} />)}
+  </div>
+</Base>

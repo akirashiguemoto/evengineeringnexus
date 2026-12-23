@@ -1,0 +1,68 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../../layouts/Base.astro';
+import IssueRow from '../../components/IssueRow.astro';
+import { getIssue, relatedIssues } from '../../lib/db.js';
+import { formatDate } from '../../lib/dates.js';
+import { TOPICS } from '../../lib/site.js';
+
+const issue = await getIssue(env.DB, Astro.params.slug);
+if (!issue) return Astro.rewrite('/404');
+
+const related = await relatedIssues(env.DB, issue.slug);
+const topics = TOPICS.filter((topic) => issue.topics.includes(topic.slug));
+const pageUrl = new URL(`/issues/${issue.slug}`, Astro.site).href;
+const share = [
+  ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`],
+  ['X', `https://twitter.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(issue.title)}`],
+  ['Email', `mailto:?subject=${encodeURIComponent(issue.title)}&body=${encodeURIComponent(pageUrl)}`],
+];
+---
+<Base title={issue.title} description={issue.summary}>
+  <article class="wrap issue">
+    <p class="kicker"><time datetime={issue.date}>{formatDate(issue.date)}</time></p>
+    <h1>{issue.title}</h1>
+    <p class="standfirst">{issue.summary}</p>
+    {topics.length > 0 && (
+      <p class="topics">{topics.map((topic) => <a href={`/archive?topic=${topic.slug}`}>{topic.name}</a>)}</p>
+    )}
+    {issue.stories.length > 0 && (
+      <section>
+        <h2 class="section-title">In this issue</h2>
+        <ol>{issue.stories.map((story) => <li>{story}</li>)}</ol>
+      </section>
+    )}
+    {issue.number && (
+      <section>
+        <h2 class="section-title">One number to watch</h2>
+        <p class="value">{issue.number.value}</p>
+        <p>{issue.number.text}</p>
+        <p class="small">Source: <a href={issue.number.source.url} target="_blank" rel="noopener">{issue.number.source.name}</a></p>
+      </section>
+    )}
+    <p><a class="button" href={issue.url} target="_blank" rel="noopener">Read the full issue on Substack</a></p>
+    <p class="share">
+      Share: {share.map(([label, href]) => <a href={href} target="_blank" rel="noopener">{label}</a>)}
+    </p>
+  </article>
+
+  {related.length > 0 && (
+    <section class="wrap related">
+      <h2 class="section-title">Related issues</h2>
+      {related.map((entry) => <IssueRow issue={entry} />)}
+    </section>
+  )}
+</Base>
+
+<style>
+  .issue { max-width: 760px; padding-top: 36px; }
+  h1 { margin: 6px 0 14px; }
+  .standfirst { font: 1.3rem/1.45 var(--serif); color: var(--muted); }
+  .topics, .share { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; }
+  article section { margin-block: 30px; }
+  ol { font: 1.08rem/1.5 var(--serif); padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  .value { font: 700 2.6rem/1.1 var(--serif); color: var(--blue); margin: 14px 0 6px; }
+  .small { font-size: 0.82rem; color: var(--muted); }
+  .related { margin-top: 48px; }
+</style>
