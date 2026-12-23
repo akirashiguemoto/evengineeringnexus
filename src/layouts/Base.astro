@@ -1,0 +1,74 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/bricolage-grotesque';
+import '../styles/global.css';
+import { SITE } from '../lib/site.js';
+
+const { title, description = SITE.description } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} | EV technology, explained`;
+const nav = [
+  { href: '/archive', label: 'Archive' },
+  { href: '/about', label: 'About' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/">
+          <img src="/logo.svg" alt="" width="36" height="36" />
+          <span>EV Engineering <b>Nexus</b></span>
+        </a>
+        <nav aria-label="Main">
+          {nav.map((link) => (
+            <a href={link.href} aria-current={Astro.url.pathname === link.href ? 'page' : undefined}>{link.label}</a>
+          ))}
+          <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
+          <a class="button primary" href="/subscribe">Subscribe</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer>
+      <div class="wrap foot">
+        <span>© {new Date().getFullYear()} {SITE.name}</span>
+        <span class="links">
+          <a href={SITE.substack} target="_blank" rel="noopener">Substack</a>
+          <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
+          <a href={`mailto:${SITE.contact}`}>Contact</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  header { border-bottom: 1px solid var(--line); background: rgba(2, 11, 26, 0.92); position: sticky; top: 0; z-index: 5; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 12px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--strong); font-weight: 600; }
+  .brand:hover { text-decoration: none; }
+  .brand b { color: var(--blue); }
+  nav { display: flex; align-items: center; gap: 22px; font-size: 0.95rem; }
+  nav a:not(.button) { color: var(--text); }
+  nav a[aria-current] { color: var(--cyan); }
+  nav .button { padding: 6px 14px; }
+  footer { border-top: 1px solid var(--line); margin-top: 72px; color: var(--muted); font-size: 0.9rem; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 28px 0; }
+  .links { display: flex; gap: 20px; }
+  @media (max-width: 560px) {
+    header { position: static; }
+    nav { width: 100%; justify-content: space-between; gap: 12px; }
+  }
+</style>

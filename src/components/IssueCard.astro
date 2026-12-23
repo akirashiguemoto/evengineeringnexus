@@ -1,0 +1,21 @@
+---
+import { formatDate } from '../lib/issues.js';
+const { issue } = Astro.props;
+---
+<a class="panel card" href={issue.url} target="_blank" rel="noopener">
+  {issue.image && <img src={issue.image} alt="" loading="lazy" width="640" height="360" />}
+  <span class="body">
+    <time class="eyebrow" datetime={issue.date}>{formatDate(issue.date)}</time>
+    <h3>{issue.title}</h3>
+    <p>{issue.summary}</p>
+  </span>
+</a>
+
+<style>
+  .card { display: flex; flex-direction: column; overflow: hidden; color: var(--text); }
+  .card:hover { text-decoration: none; border-color: var(--blue); }
+  img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 1px solid var(--line); }
+  .body { display: block; padding: 18px; }
+  h3 { margin: 8px 0; }
+  p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+</style>

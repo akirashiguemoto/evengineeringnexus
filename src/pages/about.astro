@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../lib/site.js';
+---
+<Base title="About">
+  <div class="wrap page">
+    <h1>About</h1>
+    <p>{SITE.description}</p>
+    <p>
+      EV Engineering Nexus is a weekly brief for readers who want the engineering behind the headlines,
+      with visual explainers on <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>.
+    </p>
+    <p>Contact: <a href={`mailto:${SITE.contact}`}>{SITE.contact}</a></p>
+  </div>
+</Base>
+
+<style>.page { max-width: 720px; padding-top: 40px; }</style>
