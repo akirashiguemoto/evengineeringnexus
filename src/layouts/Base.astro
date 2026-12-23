@@ -47,12 +47,11 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
             ['/start-here', 'Start here'],
             ['/archive', 'Archive'],
             ['/videos', 'Videos'],
-            ['/glossary', 'Glossary'],
-            ['/tools', 'Tools'],
+            ['/resources', 'Resources'],
             ['/about', 'About'],
             ['/search', 'Search'],
           ].map(([href, label]) => (
-            <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>
+            <a href={href} aria-current={path === href || (href === '/resources' && ['/glossary', '/tools'].includes(path)) ? 'page' : undefined}>{label}</a>
           ))}
           <a class="button" href="/subscribe">Subscribe</a>
         </nav>
