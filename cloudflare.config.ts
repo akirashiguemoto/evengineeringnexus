@@ -7,6 +7,8 @@ export default defineConfig({
 		entrypoint: "./src/worker.js",
 		env: {
 			DB: bindings.d1({ name: "evengineeringnexus" }),
+			// Password for /admin. Locally it comes from .dev.vars.
+			ADMIN_PASSWORD: bindings.secret(),
 		},
 		// Checks Substack for new issues every hour.
 		triggers: [triggers.scheduled({ schedule: "17 * * * *" })],

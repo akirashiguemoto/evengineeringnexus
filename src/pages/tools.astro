@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+
+const gearFields = [
+  ['speedKmh', 'Vehicle speed (km/h)', 120, 1, 400],
+  ['width', 'Tyre width (mm)', 235, 100, 400],
+  ['aspect', 'Tyre aspect ratio (%)', 45, 20, 90],
+  ['rim', 'Rim diameter (inches)', 18, 10, 26],
+  ['ratio', 'Reduction ratio', 9, 1, 30],
+  ['torqueNm', 'Motor torque (N·m)', 350, 1, 3000],
+  ['efficiency', 'Drivetrain efficiency (%)', 95, 50, 100],
+];
+const chargeFields = [
+  ['capacityKwh', 'Usable battery (kWh)', 75, 1, 1000],
+  ['fromPercent', 'Start charge (%)', 10, 0, 100],
+  ['toPercent', 'End charge (%)', 80, 0, 100],
+  ['chargerKw', 'Charger power (kW)', 250, 1, 4000],
+  ['vehicleKw', 'Vehicle peak (kW)', 170, 1, 4000],
+  ['averagePercent', 'Average as % of peak', 70, 10, 100],
+];
+const tools = [
+  { id: 'gearing', title: 'Gear ratio and motor speed', fields: gearFields, note: 'Uses the unloaded tyre diameter, so real motor speed is a few percent higher.' },
+  { id: 'charging', title: 'Charging time', fields: chargeFields, note: 'A rough estimate. Real charging curves depend on the car, temperature and charger. For slower AC charging, set the average near 90%.' },
+];
+---
+<Base title="EV calculators" description="Calculate EV motor speed from gear ratio and tyre size, and estimate charging time.">
+  <div class="wrap tools">
+    <h1>Calculators</h1>
+    {tools.map((tool) => (
+      <section>
+        <h2 class="section-title">{tool.title}</h2>
+        <form id={tool.id}>
+          {tool.fields.map(([name, label, value, min, max]) => (
+            <label>{label}<input type="number" name={name} value={value} min={min} max={max} step="any" required /></label>
+          ))}
+        </form>
+        <p class="result" data-for={tool.id} aria-live="polite">Calculators need JavaScript.</p>
+        <p class="note">{tool.note}</p>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<script>
+  import { gearing, charging } from '../lib/calc.js';
+  const whole = (n: number) => Math.round(n).toLocaleString('en-US');
+  const describe: Record<string, (v: any) => string | null> = {
+    gearing: (v) => {
+      const r = gearing(v);
+      return `Motor ${whole(r.motorRpm)} rpm · wheels ${whole(r.wheelRpm)} rpm · wheel torque ${whole(r.wheelTorque)} N·m · tractive force ${(r.tractiveForce / 1000).toFixed(1)} kN`;
+    },
+    charging: (v) => {
+      const r = charging(v);
+      return r && `About ${whole(r.minutes)} minutes · ${r.energyKwh.toFixed(1)} kWh at an average ${whole(r.averageKw)} kW`;
+    },
+  };
+  for (const form of document.querySelectorAll<HTMLFormElement>('.tools form')) {
+    const out = document.querySelector(`[data-for="${form.id}"]`)!;
+    const update = () => {
+      const values = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, Number(v)]));
+      const text = form.checkValidity() ? describe[form.id](values) : null;
+      out.textContent = text ?? 'Check the values above.';
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    update();
+  }
+</script>
+
+<style>
+  .tools { padding-top: 36px; max-width: 820px; }
+  section { margin-top: 36px; }
+  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid var(--ink); background: #fff; min-width: 0; }
+  .result { font: 700 1.35rem/1.5 var(--serif); background: var(--tint); padding: 16px 20px; }
+  .note { font-size: 0.85rem; color: var(--muted); }
+</style>

@@ -29,6 +29,10 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
     <meta property="og:site_name" content={SITE.name} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <slot name="head" />
+    {SITE.analyticsToken && (
+      <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: SITE.analyticsToken })}></script>
+    )}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -44,6 +48,7 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
             ['/archive', 'Archive'],
             ['/videos', 'Videos'],
             ['/glossary', 'Glossary'],
+            ['/tools', 'Tools'],
             ['/about', 'About'],
             ['/search', 'Search'],
           ].map(([href, label]) => (
@@ -67,6 +72,15 @@ const topics = TOPICS.filter((topic) => counts.has(topic.slug));
         <a href={`mailto:${SITE.contact}`}>Contact</a>
       </span>
     </footer>
+    <script>
+      // Counts clicks to Subscribe, YouTube and Substack. No cookies or visitor details.
+      import { clickKind } from '../lib/clicks.js';
+      addEventListener('click', (event) => {
+        const link = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+        const kind = link && clickKind(link.href);
+        if (kind) navigator.sendBeacon('/api/click', JSON.stringify({ kind, page: location.pathname }));
+      });
+    </script>
   </body>
 </html>
 

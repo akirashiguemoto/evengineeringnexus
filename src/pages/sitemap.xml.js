@@ -4,7 +4,7 @@ import { listIssues, countTopics } from '../lib/db.js';
 export async function GET({ site }) {
   const [issues, topics] = await Promise.all([listIssues(env.DB), countTopics(env.DB)]);
   const paths = [
-    '/', '/start-here', '/archive', '/videos', '/glossary', '/about', '/subscribe',
+    '/', '/start-here', '/archive', '/videos', '/glossary', '/tools', '/about', '/subscribe',
     ...[...topics.keys()].map((topic) => `/archive?topic=${topic}`),
     ...issues.map((issue) => `/issues/${encodeURIComponent(issue.slug)}`),
   ];

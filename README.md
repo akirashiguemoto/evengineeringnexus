@@ -14,12 +14,26 @@ the new issue. Nothing to edit here. Substack still handles subscribers and emai
   a paragraph, and a `Source:` link.
 - **Topics:** picked from keywords. Edits to an old post are picked up while it is still in the feed.
 
+## Admin page
+
+`/admin` lets you fix topics, choose the Start Here list, import on demand and see clicks.
+Sign in with any user name and the `ADMIN_PASSWORD` secret (at least 16 characters;
+without one, nobody can sign in). Use a long random password from a password manager,
+as sign-in attempts are not rate limited.
+
+## Visitor statistics
+
+Clicks on Subscribe, YouTube and Substack links are counted with no cookies or visitor details.
+For page views, turn on Cloudflare Web Analytics and put its token in `analyticsToken`
+in `src/lib/site.js`.
+
 ## Run it locally
 
 Needs Node 22.23.4 or newer.
 
 ```bash
 npm install
+cp .dev.vars.example .dev.vars           # then set your own admin password
 npm run dev                              # http://localhost:4321
 curl http://localhost:4321/dev-import    # in a second terminal: fill the local database
 curl 'http://localhost:4321/dev-import?type=videos'   # videos
@@ -35,7 +49,8 @@ then open `/cdn-cgi/local/scheduled`.
 |---|---|
 | Links, contact address, topic names | `src/lib/site.js` |
 | Topic keywords | `src/lib/topics.js` |
-| Start Here list | `src/lib/start-here.js` |
+| Start Here list | `/admin` |
+| Calculator formulas | `src/lib/calc.js` |
 | Glossary terms | `src/lib/glossary.js` |
 | YouTube channel ID (for video import) | `youtubeChannelId` in `src/lib/site.js` |
 | How posts are read from the feed | `src/lib/feed.js` |

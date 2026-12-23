@@ -7,6 +7,8 @@ export const SITE = {
   youtube: 'https://www.youtube.com/@EVEngineeringNexus',
   // Needed to import videos. Starts with "UC".
   youtubeChannelId: 'UCm3NP4wqePclBM1HQocWEkA',
+  // From Cloudflare Web Analytics, added at launch. Empty means no statistics script.
+  analyticsToken: '',
   contact: 'evnexus@zohomailcloud.ca',
 };
 

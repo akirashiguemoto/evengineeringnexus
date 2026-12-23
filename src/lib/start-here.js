@@ -1,4 +1,4 @@
-// Issues recommended to new readers, in order. The last part of each Substack address.
+// Used until a list is saved on the admin page. Issues for new readers, in order; The last part of each Substack address.
 export const START_HERE = [
   'welcome-to-ev-engineering-nexus',
   'electric-trucks-run-on-schedules',

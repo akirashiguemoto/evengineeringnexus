@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { listIssues, countTopics, searchIssues, relatedIssues, getIssue, listVideos } from '../src/lib/db.js';
+import { listIssues, countTopics, searchIssues, relatedIssues, getIssue, listVideos, setTopics, unlockTopics, getStartHere, setStartHere, countClick, clickReport } from '../src/lib/db.js';
 import { importXml, importFeed, importVideoXml } from '../src/lib/import.js';
 import { topicsFor } from '../src/lib/topics.js';
 
@@ -74,4 +74,23 @@ test('imports videos once each and rejects bad entries', async () => {
   await importVideoXml(db, xml);
   await importVideoXml(db, xml);
   assert.deepEqual((await listVideos(db)).map((v) => [v.id, v.title]), [['abcdefghijk', 'Gears & motors']]);
+});
+
+test('saves hand-picked topics, Start Here and click totals', async () => {
+  const db = testDb();
+  await importXml(db, feed('a', 'Battery cells'));
+  assert.equal(await getStartHere(db), null);
+  await setTopics(db, 'a', ['motors']);
+  await importXml(db, feed('a', 'Battery cells'));
+  assert.deepEqual((await listIssues(db))[0].topics, ['motors']);
+  await unlockTopics(db, 'a');
+  await importXml(db, feed('a', 'Battery cells'));
+  assert.deepEqual((await listIssues(db))[0].topics, ['batteries']);
+  await setStartHere(db, []);
+  assert.deepEqual(await getStartHere(db), []);
+  await countClick(db, 'youtube', '/', '2026-12-01');
+  await countClick(db, 'youtube', '/', '2026-12-01');
+  await countClick(db, 'youtube', '/', '2026-01-01');
+  const report = await clickReport(db, 30, new Date('2026-12-23T00:00:00Z'));
+  assert.deepEqual(report.map((r) => ({ ...r })), [{ kind: 'youtube', page: '/', total: 2 }]);
 });

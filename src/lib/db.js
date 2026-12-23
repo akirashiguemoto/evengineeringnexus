@@ -21,6 +21,14 @@ const SCHEMA = [
   `CREATE VIRTUAL TABLE IF NOT EXISTS issue_search USING fts5 (
     slug UNINDEXED, title, summary, body, tokenize = 'porter unicode61'
   )`,
+  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS clicks (
+    day TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    page TEXT NOT NULL,
+    total INTEGER NOT NULL,
+    PRIMARY KEY (day, kind, page)
+  )`,
   `CREATE TABLE IF NOT EXISTS videos (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -182,4 +190,64 @@ export async function saveVideos(db, videos) {
 export async function listVideos(db, limit = 60) {
   const found = await rows(db.prepare('SELECT * FROM videos ORDER BY published_at DESC LIMIT ?1').bind(limit));
   return found.map((row) => ({ id: row.id, title: row.title, date: row.published_at }));
+}
+
+/** Replaces an issue's topics with a hand-picked set, which later imports leave alone. */
+export async function setTopics(db, slug, topics) {
+  await db.batch([
+    db.prepare('UPDATE issues SET topics_locked = 1 WHERE slug = ?1').bind(slug),
+    db.prepare('DELETE FROM issue_topics WHERE slug = ?1').bind(slug),
+    ...topics.map((topic) =>
+      db
+        .prepare('INSERT OR IGNORE INTO issue_topics (slug, topic) SELECT slug, ?2 FROM issues WHERE slug = ?1')
+        .bind(slug, topic),
+    ),
+  ]);
+}
+
+/** Hands topics back to the keyword rules, applied at the next import. */
+export async function unlockTopics(db, slug) {
+  await db.prepare('UPDATE issues SET topics_locked = 0 WHERE slug = ?1').bind(slug).run();
+}
+
+export async function lockedSlugs(db) {
+  const found = await rows(db.prepare('SELECT slug FROM issues WHERE topics_locked = 1'));
+  return new Set(found.map((row) => row.slug));
+}
+
+/** The Start Here list chosen on the admin page, or null if none has been saved. */
+export async function getStartHere(db) {
+  const found = await rows(db.prepare("SELECT value FROM settings WHERE key = 'start_here'"));
+  return found.length ? JSON.parse(found[0].value) : null;
+}
+
+export async function setStartHere(db, slugs) {
+  await ensureSchema(db);
+  await db
+    .prepare("INSERT INTO settings (key, value) VALUES ('start_here', ?1) ON CONFLICT (key) DO UPDATE SET value = ?1")
+    .bind(JSON.stringify(slugs))
+    .run();
+}
+
+export async function countClick(db, kind, page, day = new Date().toISOString().slice(0, 10)) {
+  await db
+    .prepare(
+      `INSERT INTO clicks (day, kind, page, total) VALUES (?1, ?2, ?3, 1)
+       ON CONFLICT (day, kind, page) DO UPDATE SET total = total + 1`,
+    )
+    .bind(day, kind, page)
+    .run();
+}
+
+/** Click totals by kind and page over the last `days` days. */
+export async function clickReport(db, days = 30, today = new Date()) {
+  const since = new Date(today.valueOf() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+  return rows(
+    db
+      .prepare(
+        `SELECT kind, page, SUM(total) AS total FROM clicks WHERE day >= ?1
+         GROUP BY kind, page ORDER BY total DESC LIMIT 100`,
+      )
+      .bind(since),
+  );
 }

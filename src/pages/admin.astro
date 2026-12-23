@@ -1,0 +1,107 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+import { isAdmin } from '../lib/auth.js';
+import { listIssues, setTopics, unlockTopics, lockedSlugs, getStartHere, setStartHere, clickReport } from '../lib/db.js';
+import { importFeed, importVideos } from '../lib/import.js';
+import { START_HERE } from '../lib/start-here.js';
+import { TOPICS } from '../lib/site.js';
+import { formatDate } from '../lib/dates.js';
+
+if (!(await isAdmin(Astro.request.headers.get('authorization'), env.ADMIN_PASSWORD))) {
+  return new Response('Password required', {
+    status: 401,
+    headers: { 'www-authenticate': 'Basic realm="Admin", charset="UTF-8"', 'cache-control': 'no-store' },
+  });
+}
+Astro.response.headers.set('cache-control', 'no-store');
+
+// Cross-site form posts are rejected by Astro's origin check before reaching here.
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const slug = String(form.get('slug') ?? '');
+  let message = 'Saved';
+  if (action === 'topics') {
+    const chosen = TOPICS.map((topic) => topic.slug).filter((topic) => form.getAll('topic').includes(topic));
+    await setTopics(env.DB, slug, chosen);
+  } else if (action === 'auto') {
+    await unlockTopics(env.DB, slug);
+    message = 'Automatic topics apply at the next import';
+  } else if (action === 'start-here') {
+    const picks = (await listIssues(env.DB))
+      .map((issue) => ({ slug: issue.slug, position: Number(form.get(`position:${issue.slug}`)) }))
+      .filter((pick) => pick.position > 0)
+      .sort((a, b) => a.position - b.position);
+    await setStartHere(env.DB, picks.map((pick) => pick.slug));
+  } else if (action === 'import') {
+    const results = await Promise.allSettled([importFeed(env.DB), importVideos(env.DB)]);
+    message = results
+      .map((r, i) => `${['Issues', 'Videos'][i]}: ${r.status === 'fulfilled' ? r.value : r.reason.message}`)
+      .join('. ');
+  }
+  return Astro.redirect(`/admin?message=${encodeURIComponent(message)}`, 303);
+}
+
+const issues = await listIssues(env.DB);
+const locked = await lockedSlugs(env.DB);
+const picks = (await getStartHere(env.DB)) ?? START_HERE;
+const clicks = await clickReport(env.DB);
+const message = Astro.url.searchParams.get('message');
+---
+<Base title="Admin">
+  <Fragment slot="head"><meta name="robots" content="noindex" /></Fragment>
+  <div class="wrap admin">
+    <h1>Admin</h1>
+    {message && <p role="status"><strong>{message}</strong></p>}
+    <form method="post"><button class="button" name="action" value="import">Check for new issues and videos</button></form>
+
+    <h2 class="section-title">Clicks, last 30 days</h2>
+    {clicks.length === 0 ? <p>No clicks recorded yet.</p> : (
+      <table>
+        <tr><th>Link type</th><th>From page</th><th>Clicks</th></tr>
+        {clicks.map((row) => <tr><td>{row.kind}</td><td>{row.page}</td><td>{row.total}</td></tr>)}
+      </table>
+    )}
+
+    <h2 class="section-title">Start Here</h2>
+    <form method="post">
+      <p>Number the issues to show, in order. Leave the rest empty.</p>
+      {issues.map((issue) => (
+        <label class="pick">
+          <input type="number" min="1" max="99" name={`position:${issue.slug}`} value={picks.indexOf(issue.slug) + 1 || ''} />
+          {issue.title}
+        </label>
+      ))}
+      <button class="button" name="action" value="start-here">Save Start Here</button>
+    </form>
+
+    <h2 class="section-title">Topics</h2>
+    {issues.map((issue) => (
+      <form method="post" class="topics-form">
+        <input type="hidden" name="slug" value={issue.slug} />
+        <fieldset>
+          <legend>{issue.title} <span>{formatDate(issue.date)}{locked.has(issue.slug) && ' · edited by hand'}</span></legend>
+          {TOPICS.map((topic) => (
+            <label><input type="checkbox" name="topic" value={topic.slug} checked={issue.topics.includes(topic.slug)} /> {topic.name}</label>
+          ))}
+        </fieldset>
+        <button class="button" name="action" value="topics">Save topics</button>
+        {locked.has(issue.slug) && <button name="action" value="auto">Use automatic topics</button>}
+      </form>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .admin { padding-top: 36px; }
+  .section-title { margin: 36px 0 14px; }
+  table { border-collapse: collapse; }
+  th, td { text-align: left; padding: 4px 24px 4px 0; border-bottom: 1px solid var(--rule); }
+  .pick { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .pick input { width: 64px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  legend { font: 700 1.1rem var(--serif); margin-bottom: 8px; }
+  legend span { font: 400 0.8rem var(--sans); color: var(--muted); }
+  .topics-form { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+</style>
