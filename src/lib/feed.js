@@ -31,10 +31,41 @@ function summaryOf(item) {
 
 const httpsOnly = (url) => (typeof url === 'string' && url.startsWith('https://') ? url : null);
 
+const plain = (html) => decodeEntities(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+
+/** The numbered story headings ("1. ...") that some issues use. */
+function storiesOf(html = '') {
+  return [...String(html).matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)]
+    .map(([, heading]) => plain(heading))
+    .filter((heading) => /^\d+\.\s/.test(heading))
+    .map((heading) => heading.replace(/^\d+\.\s+/, ''));
+}
+
+/** The figure, first two sentences and source from the "One Number to Watch" section. */
+function numberOf(html = '') {
+  const section = String(html).split(/One Number to Watch\s*<\/h[1-4]>/)[1]?.split(/<h[1-4]/)[0];
+  if (!section) return null;
+  const value = section.match(/^\s*<p>\s*<strong>([\s\S]*?)<\/strong>\s*<\/p>/);
+  if (!value) return null;
+  const text = section.slice(value[0].length).match(/<p>([\s\S]*?)<\/p>/);
+  const source = section.match(/Source:\s*<a href="(https:[^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+  if (!text || !source) return null;
+  const sentences = plain(text[1]).split(/(?<=[.!?])\s+(?=[A-Z])/);
+  return {
+    value: plain(value[1]),
+    text: sentences.slice(0, 2).join(' '),
+    source: { name: plain(source[2]), url: decodeEntities(source[1]) },
+  };
+}
+
 /** Turns the Substack RSS XML into issue records, newest first. */
 export function parseFeed(xml) {
   const parser = new XMLParser({ ignoreAttributes: false, processEntities: true, parseTagValue: false });
-  const items = [parser.parse(xml)?.rss?.channel?.item ?? []].flat();
+  const channel = parser.parse(xml)?.rss?.channel;
+  const items = [channel?.item ?? []].flat();
+  // Substack repeats the publication logo as the "cover" of issues that have none.
+  const fileName = (url) => decodeURIComponent(url ?? '').split('/').pop();
+  const logo = fileName(channel?.image?.url);
 
   return items
     .map((item) => {
@@ -46,8 +77,11 @@ export function parseFeed(xml) {
         title: decodeEntities(item.title),
         summary: summaryOf(item),
         url,
-        image: httpsOnly(item.enclosure?.['@_url']),
+        image:
+          logo && fileName(item.enclosure?.['@_url']) === logo ? null : httpsOnly(item.enclosure?.['@_url']),
         date: date.toISOString(),
+        stories: storiesOf(item['content:encoded']),
+        number: numberOf(item['content:encoded']),
       };
     })
     .filter(Boolean)

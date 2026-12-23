@@ -34,3 +34,21 @@ test('replaces a section-label subtitle with the opening paragraph', () => {
   );
   assert.equal(parseFeed(xml)[0].summary, 'A long enough opening paragraph that explains what this issue is really about.');
 });
+
+test('reads numbered stories and the number of the week, and drops logo covers', () => {
+  const body =
+    '<h3>1. Trucks arrive</h3><h2>One Number to Watch</h2><p><strong>90%</strong></p>' +
+    '<p>First point. Second point. Third point.</p><p><em>Source: <a href="https://example.org/a">Example</a></em></p><h2>Next</h2>';
+  const [issue] = parseFeed(
+    '<rss><channel><image><url>https://cdn.test/fetch/logo.png</url></image><item><title>T</title>' +
+      '<link>https://x.substack.com/p/t</link><pubDate>Mon, 04 May 2026 10:00:00 GMT</pubDate>' +
+      `<enclosure url="https://cdn.test/other/logo.png"/><content:encoded><![CDATA[${body}]]></content:encoded></item></channel></rss>`,
+  );
+  assert.equal(issue.image, null);
+  assert.deepEqual(issue.stories, ['Trucks arrive']);
+  assert.deepEqual(issue.number, {
+    value: '90%',
+    text: 'First point. Second point.',
+    source: { name: 'Example', url: 'https://example.org/a' },
+  });
+});

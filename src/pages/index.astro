@@ -1,94 +1,91 @@
 ---
 import Base from '../layouts/Base.astro';
-import IssueCard from '../components/IssueCard.astro';
+import IssueRow from '../components/IssueRow.astro';
 import { listIssues, formatDate } from '../lib/issues.js';
-import { SITE, TOPICS } from '../lib/site.js';
+import { SITE } from '../lib/site.js';
 
-const [latest, ...rest] = await listIssues();
+const [lead, second, third, ...rest] = await listIssues();
+const numbered = [lead, second, third, ...rest].find((issue) => issue?.number);
 ---
 <Base>
-  <section class="wrap hero">
-    <p class="eyebrow">Weekly EV engineering brief</p>
-    <h1>The engineering behind the EV headlines.</h1>
-    <p class="lede">{SITE.description}</p>
-    <p class="actions">
-      <a class="button primary" href="/subscribe">Get the weekly issue</a>
-      <a class="button" href="/archive">Browse past issues</a>
-    </p>
-  </section>
+  <h1 class="sr">{SITE.name}: weekly electric vehicle engineering</h1>
+  {lead && (
+    <div class="wrap front">
+      <article class="lead">
+        <p class="kicker">Latest issue · <time datetime={lead.date}>{formatDate(lead.date)}</time></p>
+        <h2><a href={lead.url} target="_blank" rel="noopener">{lead.title}</a></h2>
+        <p class="standfirst">{lead.summary}</p>
+        {lead.stories.length > 0 && (
+          <Fragment>
+            <h3 class="section-title">In this issue</h3>
+            <ol>{lead.stories.map((story) => <li>{story}</li>)}</ol>
+          </Fragment>
+        )}
+        <a class="button" href={lead.url} target="_blank" rel="noopener">Read the issue</a>
+      </article>
 
-  {latest && (
-    <section class="wrap" aria-labelledby="latest">
-      <h2 id="latest">Latest issue</h2>
-      <a class="panel feature" href={latest.url} target="_blank" rel="noopener">
-        {latest.image && <img src={latest.image} alt="" width="640" height="360" />}
-        <span class="text">
-          <time class="eyebrow" datetime={latest.date}>{formatDate(latest.date)}</time>
-          <h3>{latest.title}</h3>
-          <p>{latest.summary}</p>
-          <span class="more">Read on Substack →</span>
-        </span>
-      </a>
-    </section>
+      <aside>
+        {numbered && (
+          <section class="number">
+            <h2 class="section-title">One number to watch</h2>
+            <p class="value">{numbered.number.value}</p>
+            <p>{numbered.number.text}</p>
+            <p class="small">
+              Source: <a href={numbered.number.source.url} target="_blank" rel="noopener">{numbered.number.source.name}</a>.
+              From <a href={numbered.url} target="_blank" rel="noopener">the {formatDate(numbered.date)} issue</a>.
+            </p>
+          </section>
+        )}
+        <section class="join">
+          <h2>One EV engineering brief, by email</h2>
+          <p>Sign-up and delivery are handled by Substack.</p>
+          <a class="button" href="/subscribe">Subscribe</a>
+        </section>
+      </aside>
+    </div>
   )}
 
-  <section class="wrap" aria-labelledby="recent">
-    <div class="head">
-      <h2 id="recent">Recent issues</h2>
-      <a href="/archive">All issues →</a>
-    </div>
-    <div class="grid three">
-      {rest.slice(0, 6).map((issue) => <IssueCard issue={issue} />)}
-    </div>
-  </section>
+  <div class="wrap pair">
+    {[second, third].filter(Boolean).map((issue) => (
+      <article>
+        <p class="kicker"><time datetime={issue.date}>{formatDate(issue.date)}</time></p>
+        <h2><a href={issue.url} target="_blank" rel="noopener">{issue.title}</a></h2>
+        <p>{issue.summary}</p>
+      </article>
+    ))}
+  </div>
 
-  <section class="wrap" aria-labelledby="topics">
-    <h2 id="topics">Browse by topic</h2>
-    <div class="grid four">
-      {TOPICS.map((topic) => (
-        <a class="panel topic" href={`/archive?topic=${topic.slug}`}>
-          <strong>{topic.name}</strong>
-          <span>{topic.blurb}</span>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <section class="wrap panel cta">
-    <div>
-      <h2>Also on YouTube</h2>
-      <p>Visual explainers on how EV hardware works.</p>
-    </div>
-    <a class="button" href={SITE.youtube} target="_blank" rel="noopener">Visit the channel</a>
+  <section class="wrap earlier" aria-labelledby="earlier">
+    <h2 id="earlier" class="section-title">Earlier issues</h2>
+    {rest.slice(0, 6).map((issue) => <IssueRow issue={issue} />)}
+    <p><a href="/archive">See the full archive</a></p>
   </section>
 </Base>
 
 <style>
-  section { margin-top: 56px; }
-  .hero { padding-top: 24px; }
-  .hero h1 { max-width: 15em; text-wrap: balance; }
-  .lede { max-width: 56ch; font-size: 1.2rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-  .feature { display: grid; grid-template-columns: 1.1fr 1fr; overflow: hidden; color: var(--text); }
-  .feature:hover { text-decoration: none; border-color: var(--blue); }
-  .feature img { width: 100%; height: 100%; object-fit: cover; }
-  .text { display: block; padding: 28px; }
-  .text h3 { font-size: 1.8rem; margin: 10px 0; }
-  .more { color: var(--cyan); font-weight: 600; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-  .grid { display: grid; gap: 18px; }
-  .three { grid-template-columns: repeat(3, 1fr); }
-  .four { grid-template-columns: repeat(4, 1fr); }
-  .topic { display: flex; flex-direction: column; gap: 6px; padding: 16px; color: var(--strong); }
-  .topic:hover { text-decoration: none; border-color: var(--blue); }
-  .topic span { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
-  .cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; padding: 28px; }
-  .cta h2, .cta p { margin: 0; }
-  @media (max-width: 900px) {
-    .three, .four { grid-template-columns: repeat(2, 1fr); }
-    .feature { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 560px) {
-    .three, .four { grid-template-columns: 1fr; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  h2 a { color: var(--ink); text-decoration: none; }
+  h2 a:hover { color: var(--blue); }
+  .front { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 44px; padding-top: 32px; }
+  .lead h2 { font-size: clamp(2.2rem, 5.2vw, 3.7rem); line-height: 1.04; letter-spacing: -0.015em; margin: 8px 0 16px; }
+  .standfirst { font: 1.35rem/1.45 var(--serif); color: var(--muted); max-width: 36em; }
+  .lead .section-title { margin-top: 30px; }
+  ol { columns: 2; column-gap: 32px; padding-left: 20px; font-family: var(--serif); font-size: 1.05rem; }
+  li { break-inside: avoid; margin-bottom: 10px; }
+  li::marker { color: var(--blue); font-weight: 700; }
+  aside { border-left: 1px solid var(--rule); padding-left: 32px; }
+  .value { font: 700 clamp(2.4rem, 4vw, 3.2rem)/1.05 var(--serif); color: var(--blue); margin: 18px 0 8px; }
+  .small { font-size: 0.82rem; color: var(--muted); }
+  .join { background: var(--tint); padding: 22px; margin-top: 30px; }
+  .join h2 { font-size: 1.35rem; }
+  .join p { font-size: 0.9rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; margin-top: 44px; border-top: 1px solid var(--rule); padding-top: 26px; }
+  .pair h2 { font-size: 1.85rem; margin: 6px 0; }
+  .pair p:last-child { font-family: var(--serif); color: var(--muted); font-size: 1.1rem; }
+  .earlier { margin-top: 36px; }
+  @media (max-width: 860px) {
+    .front, .pair { grid-template-columns: 1fr; gap: 30px; }
+    aside { border-left: 0; padding-left: 0; }
+    ol { columns: 1; }
   }
 </style>

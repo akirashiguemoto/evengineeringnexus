@@ -1,15 +1,13 @@
 ---
-import '@fontsource-variable/inter';
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/source-serif-4';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/600.css';
 import '../styles/global.css';
-import { SITE } from '../lib/site.js';
+import { SITE, TOPICS } from '../lib/site.js';
 
 const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} | EV technology, explained`;
-const nav = [
-  { href: '/archive', label: 'Archive' },
-  { href: '/about', label: 'About' },
-];
+const path = Astro.url.pathname;
 ---
 <!doctype html>
 <html lang="en">
@@ -25,50 +23,48 @@ const nav = [
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header>
-      <div class="wrap bar">
+    <header class="wrap">
+      <div class="masthead">
         <a class="brand" href="/">
-          <img src="/logo.svg" alt="" width="36" height="36" />
-          <span>EV Engineering <b>Nexus</b></span>
+          <img src="/logo.svg" alt="" width="52" height="52" />
+          <span>EV Engineering Nexus</span>
         </a>
-        <nav aria-label="Main">
-          {nav.map((link) => (
-            <a href={link.href} aria-current={Astro.url.pathname === link.href ? 'page' : undefined}>{link.label}</a>
-          ))}
+        <nav class="site" aria-label="Main">
+          <a href="/archive" aria-current={path === '/archive' ? 'page' : undefined}>Archive</a>
+          <a href="/about" aria-current={path === '/about' ? 'page' : undefined}>About</a>
           <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
-          <a class="button primary" href="/subscribe">Subscribe</a>
+          <a class="button" href="/subscribe">Subscribe</a>
         </nav>
       </div>
+      <nav class="topics" aria-label="Topics">
+        {TOPICS.map((topic) => <a href={`/archive?topic=${topic.slug}`}>{topic.name}</a>)}
+      </nav>
     </header>
     <main id="main"><slot /></main>
-    <footer>
-      <div class="wrap foot">
-        <span>© {new Date().getFullYear()} {SITE.name}</span>
-        <span class="links">
-          <a href={SITE.substack} target="_blank" rel="noopener">Substack</a>
-          <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
-          <a href={`mailto:${SITE.contact}`}>Contact</a>
-        </span>
-      </div>
+    <footer class="wrap">
+      <span>© {new Date().getFullYear()} {SITE.name}</span>
+      <span class="links">
+        <a href={SITE.substack} target="_blank" rel="noopener">Substack</a>
+        <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
+        <a href={`mailto:${SITE.contact}`}>Contact</a>
+      </span>
     </footer>
   </body>
 </html>
 
 <style>
-  header { border-bottom: 1px solid var(--line); background: rgba(2, 11, 26, 0.92); position: sticky; top: 0; z-index: 5; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 12px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; color: var(--strong); font-weight: 600; }
-  .brand:hover { text-decoration: none; }
-  .brand b { color: var(--blue); }
-  nav { display: flex; align-items: center; gap: 22px; font-size: 0.95rem; }
-  nav a:not(.button) { color: var(--text); }
-  nav a[aria-current] { color: var(--cyan); }
-  nav .button { padding: 6px 14px; }
-  footer { border-top: 1px solid var(--line); margin-top: 72px; color: var(--muted); font-size: 0.9rem; }
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 28px 0; }
+  .masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 24px; padding: 22px 0 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font: 700 clamp(1.45rem, 4vw, 2.3rem)/1 var(--serif); letter-spacing: -0.01em; }
+  nav a { color: var(--ink); text-decoration: none; white-space: nowrap; }
+  nav a:hover, nav a[aria-current] { color: var(--blue); }
+  .site { display: flex; align-items: center; gap: 22px; }
+  .site .button, .site .button:hover { color: #fff; }
+  .topics { display: flex; gap: 26px; overflow-x: auto; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 10px 0; font-size: 0.85rem; justify-content: space-between; }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 2px solid var(--ink); margin-top: 64px; padding-block: 24px 36px; font-size: 0.85rem; color: var(--muted); }
   .links { display: flex; gap: 20px; }
   @media (max-width: 560px) {
-    header { position: static; }
-    nav { width: 100%; justify-content: space-between; gap: 12px; }
+    .masthead { padding: 14px 0; }
+    .brand img { width: 36px; height: 36px; }
+    .site { width: 100%; justify-content: space-between; gap: 12px; }
   }
 </style>
