@@ -49,6 +49,24 @@ test('fails loudly on a blocked or empty feed', async () => {
   await assert.rejects(importXml(db, '<html>challenge</html>'), /No issues/);
 });
 
+test('retries a rate-limited feed, then gives up after the last delay', async () => {
+  const db = testDb();
+  const waits = [];
+  const wait = async (ms) => waits.push(ms);
+  const replies = [new Response('slow down', { status: 429 }), new Response(feed('a', 'Battery cells'))];
+  assert.equal(await importFeed(db, async () => replies.shift(), wait), 1);
+  assert.deepEqual(waits, [2000]);
+
+  const always429 = async () => new Response('slow down', { status: 429 });
+  waits.length = 0;
+  await assert.rejects(importFeed(db, always429, wait), /429/);
+  assert.deepEqual(waits, [2000, 5000, 10000]);
+
+  waits.length = 0;
+  await assert.rejects(importFeed(db, async () => new Response('no', { status: 403 }), wait), /403/);
+  assert.deepEqual(waits, []);
+});
+
 test('motors, power electronics and gearboxes are separate topics', () => {
   assert.deepEqual(topicsFor({ title: 'Stator windings' }), ['motors']);
   assert.deepEqual(topicsFor({ title: 'SiC inverter' }), ['power-electronics']);

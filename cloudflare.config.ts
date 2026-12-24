@@ -12,5 +12,7 @@ export default defineConfig({
 		},
 		// Checks Substack for new issues every hour.
 		triggers: [triggers.scheduled({ schedule: "17 * * * *" })],
+		// Keep run logs and CPU time visible in the dashboard.
+		observability: { enabled: true },
 	},
 });

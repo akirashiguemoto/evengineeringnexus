@@ -8,7 +8,9 @@ export default {
     // One source failing must not stop the other.
     const results = await Promise.allSettled([importFeed(env.DB), importVideos(env.DB)]);
     console.log(results.map((r) => (r.status === 'fulfilled' ? `imported ${r.value}` : r.reason.message)).join('; '));
-    const failed = results.find((r) => r.status === 'rejected');
-    if (failed) throw failed.reason;
+    // Both feeds fail now and then on their own; the next hourly run retries.
+    // Only mark the run as failed when nothing at all could be imported.
+    const failed = results.filter((r) => r.status === 'rejected');
+    if (failed.length === results.length) throw failed[0].reason;
   },
 };
