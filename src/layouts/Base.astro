@@ -3,8 +3,6 @@ import '@fontsource-variable/source-serif-4';
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '../styles/global.css';
-import { env } from 'cloudflare:workers';
-import { countTopics } from '../lib/db.js';
 import { SITE, TOPICS } from '../lib/site.js';
 
 const { title, description = SITE.description } = Astro.props;
@@ -12,8 +10,8 @@ const pageTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} | EV technol
 const path = Astro.url.pathname;
 const canonical = new URL(path + (Astro.url.searchParams.has('topic') ? Astro.url.search : ''), Astro.site);
 const current = Astro.url.searchParams.get('topic');
-const counts = await countTopics(env.DB);
-const topics = TOPICS.filter((topic) => counts.has(topic.slug));
+// Every topic is listed, including ones with no issues yet.
+const topics = TOPICS;
 ---
 <!doctype html>
 <html lang="en">

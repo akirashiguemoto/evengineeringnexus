@@ -20,6 +20,7 @@ const years = Object.entries(Object.groupBy(issues, (issue) => issue.date.slice(
     <h1>{topic ? topic.name : 'Archive'}</h1>
     {topic && <p>{topic.blurb}. <a href="/archive">Show all issues</a></p>}
     <p>{issues.length} {issues.length === 1 ? 'issue' : 'issues'}, newest first.</p>
+    {issues.length === 0 && <p>No issues on this topic yet. <a href="/archive">See all issues</a>.</p>}
     {years.map(([year, list]) => (
       <section>
         <h2 class="section-title">{year}</h2>
