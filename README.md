@@ -2,9 +2,8 @@
 
 Website for the EV Engineering Nexus newsletter and YouTube channel.
 Built with Astro on Cloudflare Workers with a D1 database (free plan).
-A test deployment runs on a `workers.dev` address (shown by `npm run deploy`).
-The custom domain and DNS have **not** been moved yet, and `main` still deploys the old site
-to GitHub Pages and Vercel, so do not merge this branch until the launch steps are done.
+It is live at https://www.evengineeringnexus.com, deployed from this branch with `npm run deploy`.
+`main` still holds the old static site, which GitHub Pages and Vercel can publish.
 
 ## Publishing a new issue
 
@@ -61,7 +60,8 @@ npm run deploy               # runs cf deploy
   `npx cf deploy --secrets-file <file>`, where the file has one line `ADMIN_PASSWORD=...`.
   Delete that file afterwards. Later deploys keep the secret.
 - The D1 database (`DB`) and the session store (`SESSION`) are created or reused automatically.
-- Do not add the custom domain or change DNS until the launch is planned.
+- `domains` in `cloudflare.config.ts` attaches `www` and the short domain. `src/lib/canonical.js`
+  redirects the short domain and plain http to https `www`. The `workers.dev` address is off.
 
 ## Checking the hourly import
 
@@ -84,7 +84,7 @@ or a scheduled GitHub job are the fallbacks.
 | Glossary terms | `src/lib/glossary.js` |
 | YouTube channel ID (for video import) | `youtubeChannelId` in `src/lib/site.js` |
 | How posts are read from the feed | `src/lib/feed.js` |
-| Import schedule, logging | `cloudflare.config.ts` |
+| Domains, import schedule, logging | `cloudflare.config.ts` |
 | Retry and error handling of the feeds | `src/lib/import.js`, `src/worker.js` |
 | Colors and fonts | `src/styles/global.css` |
 | Pages | `src/pages/` |

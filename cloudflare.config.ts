@@ -5,6 +5,8 @@ export default defineConfig({
 		name: "evengineeringnexus",
 		compatibilityDate: "2026-12-01",
 		entrypoint: "./src/worker.js",
+		// The short domain redirects to www (see src/lib/canonical.js).
+		domains: ["www.evengineeringnexus.com", "evengineeringnexus.com"],
 		env: {
 			DB: bindings.d1({ name: "evengineeringnexus" }),
 			// Password for /admin. Locally it comes from .dev.vars.

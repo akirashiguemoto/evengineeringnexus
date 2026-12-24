@@ -1,8 +1,12 @@
 import { handle } from '@astrojs/cloudflare/handler';
 import { importFeed, importVideos } from './lib/import.js';
+import { canonicalUrl } from './lib/canonical.js';
 
 export default {
-  fetch: handle,
+  fetch(request, env, ctx) {
+    const target = canonicalUrl(request.url);
+    return target ? Response.redirect(target, 301) : handle(request, env, ctx);
+  },
   // Runs on the schedule in cloudflare.config.ts. A thrown error shows up as a failed run.
   async scheduled(_controller, env) {
     // One source failing must not stop the other.
