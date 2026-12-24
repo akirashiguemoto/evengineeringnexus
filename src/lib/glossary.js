@@ -15,7 +15,7 @@ export const GLOSSARY = [
   ['LFP', 'Lithium iron phosphate: a cathode chemistry with no nickel or cobalt, known for long life and lower cost.'],
   ['LMR', 'Lithium-manganese-rich: a cathode chemistry that uses more manganese to reduce cost.'],
   ['MCS', 'Megawatt Charging System: a charging standard for trucks and other heavy vehicles.'],
-  ['NACS', 'North American Charging Standard: the connector developed by Tesla and standardised as SAE J3400.'],
+  ['NACS', 'North American Charging Standard: the connector developed by Tesla and standardized as SAE J3400.'],
   ['NMC', 'Nickel manganese cobalt: a cathode chemistry with high energy density.'],
   ['Onboard charger', 'The vehicle’s converter that turns AC from the grid into DC for the battery.'],
   ['PHEV', 'Plug-in hybrid: has a combustion engine and a battery that can be charged from the grid.'],
@@ -26,6 +26,6 @@ export const GLOSSARY = [
   ['SiC', 'Silicon carbide: a semiconductor that switches with lower losses than silicon, especially useful at high voltage.'],
   ['Solid-state battery', 'A battery that replaces the liquid electrolyte with a solid one.'],
   ['State of charge', 'How full a battery is, as a percentage of its usable capacity.'],
-  ['Thermal runaway', 'Self-heating in a cell that speeds up faster than the heat can escape, which can spread to neighbouring cells.'],
+  ['Thermal runaway', 'Self-heating in a cell that speeds up faster than the heat can escape, which can spread to neighboring cells.'],
   ['V2G', 'Vehicle-to-grid: sending energy from a parked vehicle back to the electricity grid.'],
 ].sort(([a], [b]) => a.localeCompare(b));
