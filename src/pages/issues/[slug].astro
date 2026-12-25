@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import IssueRow from '../../components/IssueRow.astro';
 import { getIssue, relatedIssues } from '../../lib/db.js';
 import { formatDate } from '../../lib/dates.js';
+import { shareImage } from '../../lib/share-image.js';
 import { TOPICS } from '../../lib/site.js';
 
 const issue = await getIssue(env.DB, Astro.params.slug);
@@ -18,7 +19,7 @@ const share = [
   ['Email', `mailto:?subject=${encodeURIComponent(issue.title)}&body=${encodeURIComponent(pageUrl)}`],
 ];
 ---
-<Base title={issue.title} description={issue.summary}>
+<Base title={issue.title} description={issue.summary} image={shareImage(issue.image)}>
   <article class="wrap issue">
     <p class="kicker"><time datetime={issue.date}>{formatDate(issue.date)}</time></p>
     <h1>{issue.title}</h1>

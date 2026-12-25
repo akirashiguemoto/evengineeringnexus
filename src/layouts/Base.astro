@@ -5,7 +5,9 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '../styles/global.css';
 import { SITE, TOPICS } from '../lib/site.js';
 
-const { title, description = SITE.description } = Astro.props;
+const { title, description = SITE.description, image } = Astro.props;
+// The picture shown when a link is shared: an issue's cover, or the site card.
+const preview = image ?? new URL('/og.png', Astro.site).href;
 const pageTitle = title ? `${title} | ${SITE.name}` : `${SITE.name} | EV technology, explained`;
 const path = Astro.url.pathname;
 const canonical = new URL(path + (Astro.url.searchParams.has('topic') ? Astro.url.search : ''), Astro.site);
@@ -25,8 +27,14 @@ const topics = TOPICS;
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:image" content={preview} />
+    {!image && <meta property="og:image:width" content="1200" />}
+    {!image && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <slot name="head" />
     {SITE.analyticsToken && (
       <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: SITE.analyticsToken })}></script>
