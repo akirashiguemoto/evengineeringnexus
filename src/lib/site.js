@@ -8,7 +8,7 @@ export const SITE = {
   // Needed to import videos. Starts with "UC".
   youtubeChannelId: 'UCm3NP4wqePclBM1HQocWEkA',
   // From Cloudflare Web Analytics, added at launch. Empty means no statistics script.
-  analyticsToken: '',
+  analyticsToken: '570c904995b64686ba2a0fa0fd9b11ac',
   contact: 'evnexus@zohomailcloud.ca',
 };
 
