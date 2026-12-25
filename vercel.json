@@ -1,7 +1,5 @@
 {
   "git": {
-    "deploymentEnabled": {
-      "claude/friendly-lovelace-i3h1oo": false
-    }
+    "deploymentEnabled": false
   }
 }

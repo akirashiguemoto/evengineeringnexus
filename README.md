@@ -89,4 +89,4 @@ or a scheduled GitHub job are the fallbacks.
 | Colors and fonts | `src/styles/global.css` |
 | Pages | `src/pages/` |
 
-`vercel.json` stops Vercel from deploying the development branch.
+`vercel.json` stops Vercel from deploying any branch.
